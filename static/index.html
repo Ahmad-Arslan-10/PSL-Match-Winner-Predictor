@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>PSL Match Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#05070f;--s1:#0c1120;--s2:#101828;--s3:#0a0f1e;
+  --b:rgba(255,255,255,0.06);--b2:rgba(255,255,255,0.1);
+  --t:#e8eeff;--m:#5e6f96;--m2:#8899bb;
+  --g:#00e676;--g2:#00c853;--y:#ffd740;--r:#ff5252;--b1:#40c4ff;
+  --rad:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--t);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 1000px 500px at 70% -5%,rgba(0,230,118,0.055),transparent 65%),
+             radial-gradient(ellipse 700px 400px at -5% 85%,rgba(64,196,255,0.04),transparent 65%);}
+.wrap{position:relative;z-index:1}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 40px;border-bottom:1px solid var(--b);background:rgba(5,7,15,0.88);backdrop-filter:blur(24px);position:sticky;top:0;z-index:50;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:12px}
+.lb{width:42px;height:42px;background:linear-gradient(135deg,var(--g),#00acc1);border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:1px;color:#000;box-shadow:0 0 18px rgba(0,230,118,0.28);flex-shrink:0}
+.lt{font-family:'Bebas Neue',sans-serif;font-size:21px;letter-spacing:2px;line-height:1}
+.ls{font-size:10px;color:var(--m);letter-spacing:1.2px;margin-top:2px;text-transform:uppercase}
+.data-badge{display:flex;align-items:center;gap:7px;background:rgba(0,230,118,0.08);border:1px solid rgba(0,230,118,0.18);border-radius:999px;padding:6px 14px;font-size:11px;font-weight:600;color:var(--g);white-space:nowrap}
+.pulse{width:7px;height:7px;background:var(--g);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(0,230,118,0.4)}50%{opacity:.6;box-shadow:0 0 0 5px rgba(0,230,118,0)}}
+nav{display:flex;gap:2px}
+nav a{color:var(--m);text-decoration:none;padding:7px 13px;border-radius:8px;font-size:13px;font-weight:500;transition:all .18s}
+nav a:hover{color:var(--t);background:rgba(255,255,255,0.05)}
+main{max-width:1300px;margin:0 auto;padding:28px 24px;display:grid;gap:22px}
+.card{background:var(--s1);border:1px solid var(--b);border-radius:var(--rad);padding:26px;animation:up .4s ease both}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.card:nth-child(2){animation-delay:.04s}.card:nth-child(3){animation-delay:.08s}.card:nth-child(4){animation-delay:.12s}
+.ch{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+.ct{font-family:'Bebas Neue',sans-serif;font-size:21px;letter-spacing:2px}
+.cs{font-size:12px;color:var(--m);margin-top:2px}
+tag{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:5px;font-size:11px;font-weight:600}
+tag.green{background:rgba(0,230,118,0.12);color:var(--g)}
+
+/* PREDICT */
+.pg{display:grid;grid-template-columns:1fr 72px 1fr;gap:14px;align-items:start}
+.vs{display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--m);padding-top:28px}
+.tp{background:var(--s2);border:1px solid var(--b);border-radius:12px;padding:18px}
+.tp>label{display:block;font-size:10px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--m);margin-bottom:9px}
+select{width:100%;background:var(--s3);border:1px solid var(--b);color:var(--t);padding:11px 36px 11px 13px;border-radius:9px;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;cursor:pointer;transition:border .18s;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 11 11'%3E%3Cpath fill='%235e6f96' d='M5.5 7.5L1 2.5h9z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center}
+select:focus{border-color:var(--g)}
+.tbadge{display:none;margin-top:10px;padding:11px 13px;background:var(--s3);border-radius:8px;border:1px solid var(--b)}
+.tbadge.on{display:block}
+.tbn{font-weight:700;font-size:14px}.tbi{font-size:11px;color:var(--m);margin-top:3px}
+.frow{display:flex;gap:4px;margin-top:6px}
+.fd{width:21px;height:21px;border-radius:50%;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.fd.W{background:rgba(0,230,118,0.14);color:var(--g)}.fd.L{background:rgba(255,82,82,0.1);color:var(--r)}
+.cr{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+.fl{display:grid;gap:6px}
+.fl>label{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--m)}
+.pbtn{margin-top:18px;width:100%;padding:15px;background:var(--g);color:#000;border:none;border-radius:10px;font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:2px;cursor:pointer;transition:all .18s;display:flex;align-items:center;justify-content:center;gap:9px}
+.pbtn:hover{background:#00f080;box-shadow:0 0 28px rgba(0,230,118,0.32)}
+.pbtn:disabled{background:var(--m);cursor:not-allowed;box-shadow:none}
+.bsp{width:17px;height:17px;border:2px solid rgba(0,0,0,0.25);border-top-color:#000;border-radius:50%;animation:spin .7s linear infinite;display:none}
+.bsp.on{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+#ra{margin-top:18px;display:none}
+#ra.on{display:block;animation:pop .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+.rb{background:var(--s2);border:1px solid rgba(0,230,118,0.18);border-radius:12px;padding:22px;box-shadow:0 0 40px rgba(0,230,118,0.05)}
+.rtop{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.rw{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:2px;color:var(--g)}
+.conf{padding:6px 14px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.5px}
+.cH{background:rgba(0,230,118,0.13);color:var(--g);border:1px solid rgba(0,230,118,0.2)}
+.cM{background:rgba(255,215,64,0.13);color:var(--y);border:1px solid rgba(255,215,64,0.2)}
+.cL{background:rgba(255,82,82,0.1);color:var(--r);border:1px solid rgba(255,82,82,0.15)}
+.prow{display:flex;align-items:center;gap:12px;margin:14px 0}
+.ptl{font-size:13px;font-weight:600;color:var(--m2);width:140px;text-align:right;flex-shrink:0}
+.ptr{font-size:13px;font-weight:600;color:var(--m2);width:140px;flex-shrink:0}
+.pw{flex:1}
+.pt{height:9px;background:rgba(255,255,255,0.05);border-radius:999px;overflow:hidden;display:flex}
+.pfa{height:100%;background:linear-gradient(90deg,var(--g),#00c853);border-radius:999px 0 0 999px;transition:width 1s cubic-bezier(.25,.46,.45,.94)}
+.pfb{height:100%;background:linear-gradient(90deg,#ff8a65,var(--r));border-radius:0 999px 999px 0;transition:width 1s cubic-bezier(.25,.46,.45,.94)}
+.pp{display:flex;justify-content:space-between;margin-top:4px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--m)}
+.factors{margin-top:12px;display:grid;gap:5px}
+.fi{display:flex;align-items:flex-start;gap:7px;font-size:13px;color:var(--m2);padding:8px 11px;background:rgba(0,0,0,0.18);border-radius:7px;line-height:1.5}
+.fi span:first-child{flex-shrink:0;font-size:14px}
+.mnote{margin-top:10px;font-size:11px;color:var(--m);font-family:'JetBrains Mono',monospace;padding:8px 12px;background:rgba(0,0,0,0.15);border-radius:7px;line-height:1.6}
+.h2h-strip{display:none;margin-top:14px;padding:12px 16px;background:var(--s3);border:1px solid var(--b);border-radius:10px}
+.h2h-strip.on{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.h2h-title{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--m);flex-shrink:0}
+.h2h-bar-wrap{flex:1;min-width:120px}
+.h2h-track{height:7px;border-radius:999px;overflow:hidden;background:rgba(255,82,82,0.18);display:flex}
+.h2h-fill{height:100%;background:var(--g);border-radius:999px;transition:width .8s ease}
+.h2h-labels{display:flex;justify-content:space-between;margin-top:4px;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--m)}
+.h2h-nums{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--m2);white-space:nowrap}
+
+/* TEAMS */
+.sinput{background:var(--s2);border:1px solid var(--b);color:var(--t);padding:9px 15px;border-radius:9px;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;width:200px;transition:border .18s}
+.sinput:focus{border-color:var(--g)}
+#tg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.tc{background:var(--s2);border:1px solid var(--b);border-radius:12px;padding:16px;transition:all .18s;position:relative;overflow:hidden}
+.tc:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,0,0,0.4);border-color:var(--b2)}
+.tct{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.tcd{width:36px;height:36px;border-radius:8px;flex-shrink:0}
+.tcn{font-weight:700;font-size:13px;line-height:1.3}
+.tcs{font-size:10px;color:var(--m);font-family:'JetBrains Mono',monospace;margin-top:1px}
+.tsr{display:flex;justify-content:space-between;font-size:11px;margin-top:4px}
+.tsr span:first-child{color:var(--m)}.tsr span:last-child{font-weight:600;font-family:'JetBrains Mono',monospace}
+.rbar{height:3px;background:rgba(255,255,255,0.05);border-radius:999px;margin-top:9px;overflow:hidden}
+.rf{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--g),var(--b1))}
+
+/* SCHEDULE */
+.sl{display:grid;gap:9px}
+.mr{display:flex;align-items:center;justify-content:space-between;background:var(--s2);border:1px solid var(--b);border-radius:10px;padding:13px 17px;transition:border .18s;gap:10px;flex-wrap:wrap}
+.mr:hover{border-color:rgba(0,230,118,0.18)}
+.mt{font-weight:600;font-size:14px}.mm{font-size:11px;color:var(--m);margin-top:3px}
+.vt{display:inline-flex;font-size:10px;background:rgba(64,196,255,0.1);color:var(--b1);padding:2px 8px;border-radius:5px;margin-left:6px}
+.qpb{background:rgba(0,230,118,0.09);color:var(--g);border:1px solid rgba(0,230,118,0.18);padding:7px 14px;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer;transition:all .18s;white-space:nowrap}
+.qpb:hover{background:rgba(0,230,118,0.18)}
+
+/* CHART */
+#hc{max-height:260px}
+
+footer{text-align:center;padding:28px;font-size:11px;color:var(--m);border-top:1px solid var(--b);margin-top:8px}
+@media(max-width:1060px){#tg{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:780px){.pg{grid-template-columns:1fr}.vs{padding-top:0}.cr{grid-template-columns:repeat(2,1fr)}header{padding:13px 18px}nav{display:none}}
+@media(max-width:480px){#tg{grid-template-columns:1fr}.cr{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo">
+    <div class="lb">PSL</div>
+    <div><div class="lt">Match Predictor</div><div class="ls">307 Cricsheet Matches · 2016–2025</div></div>
+  </div>
+  <div class="data-badge"><span class="pulse"></span>Pakistan Super League</div>
+  <nav>
+    <a href="#pred">Predict</a>
+    <a href="#teams">Teams</a>
+    <a href="#sched">Schedule</a>
+    <a href="#chart">Win Rate</a>
+  </nav>
+</header>
+<main>
+
+<!-- PREDICT -->
+<section class="card" id="pred">
+  <div class="ch">
+    <div>
+      <div class="ct">Match Prediction</div>
+      <div class="cs">Select teams, venue, weather, toss info, and click predict winner</div>
+    </div>
+  </div>
+  <div class="pg">
+    <div class="tp">
+      <label>Team A</label>
+      <select id="sA"></select>
+      <div class="tbadge" id="bdA"><div class="tbn" id="bdA-n"></div><div class="tbi" id="bdA-i"></div><div class="frow" id="bdA-f"></div></div>
+    </div>
+    <div class="vs">VS</div>
+    <div class="tp">
+      <label>Team B</label>
+      <select id="sB"></select>
+      <div class="tbadge" id="bdB"><div class="tbn" id="bdB-n"></div><div class="tbi" id="bdB-i"></div><div class="frow" id="bdB-f"></div></div>
+    </div>
+  </div>
+  <div class="cr">
+    <div class="fl"><label>Venue</label><select id="venue"></select></div>
+    <div class="fl"><label>Weather</label>
+      <select id="wx"><option value="clear">☀️ Clear</option><option value="overcast">☁️ Overcast</option><option value="humid">💧 Humid</option><option value="dew">🌙 Dew (Night)</option></select>
+    </div>
+    <div class="fl"><label>Toss Winner</label><select id="toss"><option value="">Unknown</option></select></div>
+    <div class="fl"><label>Toss Decision</label><select id="tdec"><option value="field">Field (Chase)</option><option value="bat">Bat First</option></select></div>
+  </div>
+  <button class="pbtn" id="pb" onclick="predict()">
+    <span class="bsp" id="bsp"></span>
+    <span id="pbt">Predict Winner</span>
+  </button>
+  <div class="h2h-strip" id="h2hs">
+    <div class="h2h-title">H2H Record</div>
+    <div class="h2h-bar-wrap">
+      <div class="h2h-track"><div class="h2h-fill" id="h2hf"></div></div>
+      <div class="h2h-labels"><span id="h2hl"></span><span id="h2hr"></span></div>
+    </div>
+    <div class="h2h-nums" id="h2hn"></div>
+  </div>
+  <div id="ra">
+    <div class="rb">
+      <div class="rtop"><div class="rw" id="rw"></div><div class="conf" id="rc"></div></div>
+      <div class="prow">
+        <div class="ptl" id="rta"></div>
+        <div class="pw">
+          <div class="pt"><div class="pfa" id="pfa" style="width:50%"></div><div class="pfb" id="pfb" style="width:50%"></div></div>
+          <div class="pp"><span id="ppa">50%</span><span id="ppb">50%</span></div>
+        </div>
+        <div class="ptr" id="rtb"></div>
+      </div>
+      <div class="factors" id="fl"></div>
+      <div class="mnote" id="mn"></div>
+    </div>
+  </div>
+</section>
+
+<!-- TEAMS -->
+<section class="card" id="teams">
+  <div class="ch">
+    <div><div class="ct">PSL Teams</div><div class="cs">2016–2025 records</div></div>
+    <input class="sinput" placeholder="Search..." oninput="ft(this.value)">
+  </div>
+  <div id="tg"></div>
+</section>
+
+<!-- SCHEDULE -->
+<section class="card" id="sched">
+  <div class="ch"><div><div class="ct">PSL 11 Schedule</div><div class="cs">March 26 – May 3</div></div></div>
+  <div class="sl" id="sl"></div>
+</section>
+
+<!-- WIN RATE CHART -->
+<section class="card" id="chart">
+  <div class="ch"><div><div class="ct">Win Rate by Season</div><div class="cs">Real historical data from 2016–2025</div></div></div>
+  <canvas id="hc"></canvas>
+</section>
+
+</main>
+<footer>Cricsheet ball-by-ball data</footer>
+</div>
+
+<script>
+const COLORS={
+  'Lahore Qalandars':'#22c55e','Islamabad United':'#ef4444',
+  'Peshawar Zalmi':'#f59e0b','Quetta Gladiators':'#a78bfa',
+  'Karachi Kings':'#3b82f6','Multan Sultans':'#06b6d4',
+};
+const SCHED=[
+  {a:'Lahore Qalandars',  b:'Multan Sultans',    v:'Lahore',    d:'2026-03-26T19:00+05:00'},
+  {a:'Karachi Kings',     b:'Islamabad United',  v:'Karachi',   d:'2026-03-28T19:00+05:00'},
+  {a:'Quetta Gladiators', b:'Peshawar Zalmi',    v:'Multan',    d:'2026-03-30T15:00+05:00'},
+  {a:'Peshawar Zalmi',    b:'Lahore Qalandars',  v:'Rawalpindi',d:'2026-04-01T19:00+05:00'},
+  {a:'Multan Sultans',    b:'Islamabad United',  v:'Multan',    d:'2026-04-03T19:00+05:00'},
+  {a:'Lahore Qalandars',  b:'Karachi Kings',     v:'Lahore',    d:'2026-04-05T19:00+05:00'},
+  {a:'Islamabad United',  b:'Peshawar Zalmi',    v:'Rawalpindi',d:'2026-04-07T19:00+05:00'},
+  {a:'Multan Sultans',    b:'Quetta Gladiators', v:'Multan',    d:'2026-04-10T15:00+05:00'},
+  {a:'Karachi Kings',     b:'Quetta Gladiators', v:'Karachi',   d:'2026-04-12T19:00+05:00'},
+  {a:'Lahore Qalandars',  b:'Islamabad United',  v:'Lahore',    d:'2026-04-14T19:00+05:00'},
+];
+const SEASON_DATA={
+  labels:['2016','2017','2018','2019','2020','2021','2022','2023','2024','2025'],
+  'Lahore Qalandars':  [0.33,0.54,0.58,0.55,0.53,0.80,0.65,0.72,0.67,0.64],
+  'Islamabad United':  [0.67,0.62,0.55,0.53,0.59,0.45,0.58,0.53,0.56,0.58],
+  'Peshawar Zalmi':    [0.58,0.54,0.67,0.58,0.44,0.60,0.47,0.50,0.44,0.52],
+  'Quetta Gladiators': [0.67,0.50,0.67,0.50,0.56,0.40,0.41,0.53,0.56,0.45],
+  'Karachi Kings':     [0.42,0.38,0.33,0.55,0.63,0.35,0.35,0.44,0.39,0.42],
+  'Multan Sultans':    [null,null,null,0.50,0.56,0.75,0.82,0.72,0.72,0.67],
+};
+
+let TEAMS={}, VENUES=[];
+
+async function init(){
+  try{
+    const [tr,vr]=await Promise.all([fetch('/api/teams'),fetch('/api/venues')]);
+    const teams=await tr.json(), venues=await vr.json();
+    teams.forEach(t=>TEAMS[t.name]=t);
+    VENUES=venues.map(v=>v.name);
+    populateSels(Object.keys(TEAMS),VENUES);
+    renderTeams(Object.values(TEAMS));
+  }catch(e){
+    const names=['Lahore Qalandars','Islamabad United','Peshawar Zalmi','Quetta Gladiators','Karachi Kings','Multan Sultans'];
+    const vens=['Lahore','Karachi','Rawalpindi','Multan','Dubai','Sharjah','Abu Dhabi','Peshawar'];
+    populateSels(names,vens);
+    renderTeamsOffline(names);
+  }
+  renderSchedule();
+  renderChart();
+  document.getElementById('sA').addEventListener('change',()=>{badge('A');updateToss();});
+  document.getElementById('sB').addEventListener('change',()=>{badge('B');updateToss();});
+  badge('A'); badge('B'); updateToss();
+}
+
+function populateSels(teams,venues){
+  const sA=document.getElementById('sA'),sB=document.getElementById('sB');
+  const sv=document.getElementById('venue');
+  teams.forEach(n=>{
+    [sA,sB].forEach(s=>{const o=document.createElement('option');o.value=n;o.textContent=n;s.appendChild(o);});
+  });
+  venues.forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;sv.appendChild(o);});
+  sA.value=teams[0]||''; sB.value=teams[5]||teams[1]||'';
+}
+
+function updateToss(){
+  const t1=document.getElementById('sA').value, t2=document.getElementById('sB').value;
+  const toss=document.getElementById('toss');
+  toss.innerHTML='<option value="">Unknown</option>';
+  if(t1){const o=document.createElement('option');o.value=t1;o.textContent=t1;toss.appendChild(o);}
+  if(t2){const o=document.createElement('option');o.value=t2;o.textContent=t2;toss.appendChild(o);}
+}
+
+function badge(side){
+  const name=document.getElementById('s'+side).value;
+  const t=TEAMS[name];
+  const bd=document.getElementById('bd'+side);
+  bd.classList.add('on');
+  document.getElementById('bd'+side+'-n').textContent=name;
+  if(t){
+    const wr=t.win_rate!=null?`${(t.win_rate*100).toFixed(0)}% WR`:'-';
+    const nrr=t.nrr!=null?(t.nrr>=0?'+':'')+t.nrr.toFixed(2):'';
+    document.getElementById('bd'+side+'-i').textContent=`NRR: ${nrr} · Win Rate: ${wr} · ${t.experience||0} matches`;
+    const n=Math.round((t.form_last5||0.5)*5);
+    document.getElementById('bd'+side+'-f').innerHTML=
+      Array(5).fill(0).map((_,i)=>`<div class="fd ${i<n?'W':'L'}">${i<n?'W':'L'}</div>`).join('');
+  }
+}
+
+async function predict(){
+  const t1=document.getElementById('sA').value, t2=document.getElementById('sB').value;
+  const venue=document.getElementById('venue').value, wx=document.getElementById('wx').value;
+  const toss=document.getElementById('toss').value, tdec=document.getElementById('tdec').value;
+  if(!t1||!t2||t1===t2){alert('Select two different teams');return;}
+  try{
+    const h=await fetch(`/api/h2h?team1=${encodeURIComponent(t1)}&team2=${encodeURIComponent(t2)}`);
+    const hd=await h.json();
+    if(hd.matches>0){
+      document.getElementById('h2hs').classList.add('on');
+      const pct=Math.round(hd.team1_win_rate*100);
+      document.getElementById('h2hf').style.width=pct+'%';
+      document.getElementById('h2hl').textContent=t1.split(' ').pop();
+      document.getElementById('h2hr').textContent=t2.split(' ').pop();
+      document.getElementById('h2hn').textContent=`${hd.team1_wins}W – ${hd.team2_wins}W in ${hd.matches} meetings`;
+    }
+  }catch(e){}
+  const btn=document.getElementById('pb'),sp=document.getElementById('bsp'),bt=document.getElementById('pbt');
+  btn.disabled=true; sp.classList.add('on'); bt.textContent='RUNNING MODEL...';
+  try{
+    const res=await fetch('/api/predict',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({team1:t1,team2:t2,venue,weather:wx,toss_winner:toss,toss_decision:tdec})
+    });
+    const d=await res.json();
+    if(d.error){alert(d.error);return;}
+    showResult(d);
+  }catch(e){
+    alert('Cannot reach Flask API.\n\nRun: python app.py');
+  }finally{
+    btn.disabled=false; sp.classList.remove('on'); bt.textContent='RUN MODEL';
+  }
+}
+
+function showResult(d){
+  const pA=Math.round(d.prob_team1*100), pB=Math.round(d.prob_team2*100);
+  document.getElementById('rw').textContent=`🏆 ${d.winner}`;
+  const rc=document.getElementById('rc');
+  rc.textContent=d.confidence+' Confidence'; rc.className=`conf c${d.confidence[0]}`;
+  document.getElementById('rta').textContent=d.team1;
+  document.getElementById('rtb').textContent=d.team2;
+  document.getElementById('pfa').style.width=pA+'%';
+  document.getElementById('pfb').style.width=pB+'%';
+  document.getElementById('ppa').textContent=pA+'%';
+  document.getElementById('ppb').textContent=pB+'%';
+  const icons=['📊','🏟️','🏏','📈','🌙','🌀','⚖️'];
+  document.getElementById('fl').innerHTML=(d.key_factors||[]).map((f,i)=>
+    `<div class="fi"><span>${icons[i%icons.length]}</span>${f}</div>`).join('');
+  const mi=d.model_info||{};
+  document.getElementById('mn').textContent=
+    `Model: ${mi.algorithm||'Ensemble'} · Accuracy: ${mi.test_accuracy?(mi.test_accuracy*100).toFixed(1)+'%':'58.1%'} · AUC: ${mi.roc_auc||'0.568'} · Trained on ${mi.trained_on||'307 real PSL matches'}`;
+  const ra=document.getElementById('ra'); ra.classList.add('on');
+  ra.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function renderTeams(teams){
+  const g=document.getElementById('tg'); g.innerHTML='';
+  teams.forEach(t=>{
+    const c=COLORS[t.name]||'#666';
+    const n=Math.round((t.form_last5||0.5)*5);
+    const dots=Array(5).fill(0).map((_,i)=>`<div class="fd ${i<n?'W':'L'}">${i<n?'W':'L'}</div>`).join('');
+    const el=document.createElement('div'); el.className='tc';
+    el.innerHTML=`
+      <div style="position:absolute;top:0;left:0;right:0;height:3px;background:${c};border-radius:3px 3px 0 0;opacity:.7"></div>
+      <div class="tct">
+        <div class="tcd" style="background:${c};box-shadow:0 0 10px ${c}55"></div>
+        <div><div class="tcn">${t.name}</div><div class="tcs">${t.name.split(' ').map(w=>w[0]).join('')}</div></div>
+      </div>
+      <div class="tsr"><span>Win Rate</span><span>${t.win_rate!=null?(t.win_rate*100).toFixed(0)+'%':'—'}</span></div>
+      <div class="tsr"><span>NRR</span><span>${t.nrr!=null?(t.nrr>=0?'+':'')+t.nrr.toFixed(2):'—'}</span></div>
+      <div class="tsr"><span>Matches</span><span>${t.experience||0}</span></div>
+      <div class="tsr"><span>Avg Score</span><span>${t.avg_bat_last5!=null?t.avg_bat_last5.toFixed(0):'—'}</span></div>
+      <div class="frow" style="margin-top:8px">${dots}</div>
+      <div class="rbar"><div class="rf" style="width:${(t.win_rate||0.5)*100}%"></div></div>
+    `;
+    g.appendChild(el);
+  });
+}
+function renderTeamsOffline(names){
+  document.getElementById('tg').innerHTML=names.map(n=>`
+    <div class="tc">
+      <div style="position:absolute;top:0;left:0;right:0;height:3px;background:${COLORS[n]||'#666'};border-radius:3px 3px 0 0"></div>
+      <div class="tct"><div class="tcd" style="background:${COLORS[n]||'#666'}"></div><div><div class="tcn">${n}</div></div></div>
+    </div>`).join('');
+}
+function ft(q){
+  document.querySelectorAll('#tg .tc').forEach(el=>{
+    el.style.display=el.textContent.toLowerCase().includes(q.toLowerCase())?'':'none';
+  });
+}
+
+function renderSchedule(){
+  const sl=document.getElementById('sl');
+  SCHED.forEach(m=>{
+    const dt=new Date(m.d);
+    const cA=COLORS[m.a]||'#888', cB=COLORS[m.b]||'#888';
+    const el=document.createElement('div'); el.className='mr';
+    el.innerHTML=`
+      <div>
+        <div class="mt"><span style="color:${cA}">${m.a}</span><span style="color:var(--m);margin:0 7px">vs</span><span style="color:${cB}">${m.b}</span><span class="vt">${m.v}</span></div>
+        <div class="mm">${dt.toLocaleDateString('en-PK',{weekday:'short',day:'numeric',month:'short'})} · ${dt.toLocaleTimeString('en-PK',{hour:'2-digit',minute:'2-digit'})} PKT</div>
+      </div>
+      <button class="qpb" onclick="qp('${m.a}','${m.b}','${m.v}')">Predict</button>
+    `;
+    sl.appendChild(el);
+  });
+}
+function qp(a,b,v){
+  document.getElementById('sA').value=a; document.getElementById('sB').value=b; document.getElementById('venue').value=v;
+  badge('A'); badge('B'); updateToss();
+  document.getElementById('pred').scrollIntoView({behavior:'smooth'});
+  setTimeout(predict,600);
+}
+
+function renderChart(){
+  const colors=Object.values(COLORS);
+  const ds=Object.entries(SEASON_DATA).filter(([k])=>k!=='labels').map(([name,data],i)=>({
+    label:name.split(' ').pop(),
+    data:data.map(v=>v!=null?Math.round(v*100):null),
+    borderColor:COLORS[name]||colors[i]||'#888',
+    backgroundColor:(COLORS[name]||colors[i]||'#888')+'18',
+    tension:0.4,fill:false,pointRadius:3,pointHoverRadius:6,spanGaps:true,
+  }));
+  new Chart(document.getElementById('hc'),{
+    type:'line',
+    data:{labels:SEASON_DATA.labels,datasets:ds},
+    options:{
+      responsive:true,interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{labels:{color:'#5e6f96',font:{family:'DM Sans'},boxWidth:12}},
+        tooltip:{backgroundColor:'#0c1120',borderColor:'rgba(255,255,255,0.08)',borderWidth:1,titleColor:'#e8eeff',bodyColor:'#5e6f96',callbacks:{label:c=>`${c.dataset.label}: ${c.raw}%`}}
+      },
+      scales:{
+        x:{ticks:{color:'#5e6f96',font:{family:'JetBrains Mono',size:11}},grid:{color:'rgba(255,255,255,0.03)'}},
+        y:{ticks:{color:'#5e6f96',font:{family:'JetBrains Mono',size:11},callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.03)'},min:20,max:90,title:{display:true,text:'Win Rate %',color:'#5e6f96',font:{size:11}}}
+      }
+    }
+  });
+}
+
+init();
+</script>
+</body>
+</html>
