@@ -1,7 +1,3 @@
-"""
-PSL Match Predictor - Real Data Flask API
-Model trained on 307 real Cricsheet PSL matches (2016-2025)
-"""
 from flask import Flask, request, jsonify, send_from_directory
 import pickle, json, os
 import pandas as pd
@@ -16,7 +12,6 @@ with open('metadata.json') as f:
     META = json.load(f)
 
 # ---- Live rolling stats from all historical matches ----
-# Re-parse all matches to get current team stats for PSL 11 prediction
 
 VENUE_FEATURES = {
     'Dubai':      {'bat_friendly': 0.45, 'avg_score': 152, 'spin_assist': 0.75},
@@ -31,7 +26,7 @@ VENUE_FEATURES = {
     'Hyderabad':  {'bat_friendly': 0.62, 'avg_score': 163, 'spin_assist': 0.52},
 }
 
-# Load pre-computed team stats (last-known state from historical data)
+# Load pre-computed team stats
 df = pd.read_csv('features.csv')
 df = df.sort_values('date').reset_index(drop=True)
 

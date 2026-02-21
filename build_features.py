@@ -1,14 +1,9 @@
-"""
-Real PSL Feature Engineering Pipeline
-Parses 307 real PSL matches from Cricsheet ball-by-ball JSON data.
-Builds rich features from actual match history.
-"""
 import json, glob, os
 import pandas as pd
 import numpy as np
 from collections import defaultdict
 
-# ---- Venue normalization ----
+# Venue normalization
 VENUE_MAP = {
     'Dubai International Cricket Stadium': 'Dubai',
     'Gaddafi Stadium, Lahore': 'Lahore',
@@ -129,8 +124,7 @@ for f in files:
 
 print(f"Parsed: {len(matches)} matches, skipped {skipped}")
 
-# ---- Build rolling team statistics ----
-# Process in date order to avoid data leakage
+# Build rolling team statistics
 matches.sort(key=lambda x: x['date'])
 
 # Rolling stats tracker per team
@@ -170,7 +164,7 @@ for m in matches:
     s1 = team_stats[t1]
     s2 = team_stats[t2]
 
-    # --- EXTRACT FEATURES (from BEFORE this match) ---
+    # EXTRACT FEATURES
     vf = VENUE_FEATURES.get(m['venue'], {'bat_friendly':0.55,'avg_score':158,'spin_assist':0.5})
 
     # Recent form
